@@ -594,30 +594,42 @@
         }
 
         function initSilentAudioKeepAlive() {
-            const audio = document.getElementById('silent-audio-keepalive');
+            const media = document.getElementById('silent-audio-keepalive');
             const status = document.getElementById('keep-status');
-            audio.src = CONFIG_AUDIO_URL;
+            media.src = CONFIG_AUDIO_URL;
+            let attempt = 0;
             function show(active) {
-                status.textContent = active ? 'Audio playing' : 'Tap to start';
+                status.textContent = active ? (media.muted ? 'Muted playback' : 'Audio playing') : 'Tap to start';
                 status.style.color = active ? '#a5f3ce' : '#ffe09a';
             }
-            function play() {
-                if (!audio.paused && !audio.ended) return;
-                try {
-                    const result = audio.play();
-                    if (result) result.catch(() => show(false));
-                } catch (err) { show(false); }
+            async function start(gesture = false) {
+                if (!gesture && !media.paused) return;
+                const id = ++attempt;
+                for (const muted of [false, true]) {
+                    media.muted = muted;
+                    try {
+                        await media.play();
+                        if (id === attempt) show(!media.paused);
+                        return;
+                    } catch (error) {
+                        if (id !== attempt) return;
+                        console.info('Playback declined', muted, error.name);
+                    }
+                }
+                show(false);
             }
-            audio.addEventListener('playing', () => show(true));
+            media.addEventListener('playing', () => show(true));
             for (const event of ['pause','waiting','error','ended']) {
-                audio.addEventListener(event, () => show(false));
+                media.addEventListener(event, () => show(false));
             }
-            document.addEventListener('click', play, true);
+            document.addEventListener('click', () => {
+                if (media.muted || media.paused) start(true);
+            }, true);
             document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) play();
+                if (!document.hidden) start();
             });
-            window.addEventListener('pageshow', play);
-            play();
+            window.addEventListener('pageshow', () => start());
+            start();
         }
 
         function toggleKioskFullscreen(e) {
