@@ -29,15 +29,15 @@
         const CONFIG_BG_IMAGE_URL_NIGHT = "https://www.yourdomain.com/amazonEchoShowNight.jpg";
         const CONFIG_AUDIO_URL      = "https://www.yourdomain.com/amazonEchoShow.mp3";
 
-        // Target Canvas / Screen Size
-        const CONFIG_CANVAS_WIDTH   = 1920;
-        const CONFIG_CANVAS_HEIGHT  = 1200;
+        // Set to zero to use the entire screen
+        const CONFIG_CANVAS_WIDTH   = 0;
+        const CONFIG_CANVAS_HEIGHT  = 0;
 
         const CONFIG_TIME_FORMAT    = 12;
         const CONFIG_WEATHER_REFRESH_MINS = 15;
     </script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,146 +69,104 @@
             background-repeat: no-repeat;
         }
 
-        .glass-card {
-            background: rgba(12, 16, 28, 0.55);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-        }
+        /* Large landscape display. Size against the visible browser area. */
+        #bg-overlay { position:absolute; inset:0; opacity:.3 }
+        #stage-container {
+            position:relative; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr auto;
+            padding:1.4vh 1.6vw 2vh; color:white; width:100%; height:100%;
 
-        @keyframes subtle-pulse {
-            0%, 100% { opacity: 0.8; }
-            50% { opacity: 0.4; }
         }
-
-        .animate-pulse-slow {
-            animation: subtle-pulse 3s infinite ease-in-out;
+        header, button, main, .clock, .suffix, footer, .reading {
+            display:flex; align-items:center; justify-content:center;
         }
-
-        .text-glow {
-            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9), 0 2px 6px rgba(0, 0, 0, 0.95);
+        header { gap:1vw; font-size:1.65vw; font-weight:600; color:#d9edff }
+        #location-name { margin-right:auto; font-size:1.9vw }
+        header button {
+            font:inherit; color:inherit; gap:.65vw; background:#192c46;
+            border:1px solid #526983; border-radius:2vw; padding:.65vw 1.2vw;
+            cursor:pointer; line-height:1.25;
+        }
+        header button:active { background:#38567a }
+        header button i { font-size:1.8vw!important; color:#91dcff }
+        main { flex-direction:column; gap:2.4vh; min-height:0 }
+        .clock { font-size:min(27vw,46vh); line-height:.92; gap:.07em; font-weight:700 }
+        #clock-time { letter-spacing:-.055em; font-variant-numeric:tabular-nums }
+        .suffix { height:.74em; flex-direction:column; justify-content:space-between; line-height:1 }
+        #clock-seconds { font-size:.19em; color:#d2e4fa; font-variant-numeric:tabular-nums }
+        #clock-ampm { font-size:.235em; color:#80e2ff }
+        #clock-date { font-size:min(5.2vw,9vh); font-weight:600; line-height:1.12 }
+        footer {
+            background:#152943; border:1px solid #507395; border-radius:1.5vw;
+            min-height:23vh; padding:1.5vh .4vw; text-align:center;
+            font-size:3.25vw; font-weight:700; line-height:1.15; white-space:nowrap;
+        }
+        footer > div { flex:1 1 0; padding:0 .45vw }
+        footer > div + div { border-left:2px solid #49647d }
+        footer > div > div:first-child:not(.reading), #weather-condition {
+            color:#d3eaff; font-size:1.95vw; font-weight:600; margin-bottom:1.4vh;
+        }
+        footer .current { flex:1.65 1 0; min-width:21vw }
+        .reading { font-size:6.1vw; line-height:1 }
+        #weather-icon-container { font-size:5.7vw; width:auto; height:auto; margin-right:1vw; color:#a5e6ff }
+        #weather-unit-label { font-size:3.4vw; color:#a5e6ff }
+        #weather-condition { white-space:normal; overflow-wrap:anywhere; margin:.6vh 0 0; line-height:1.08 }
+        footer .range { flex:1.35 1 0; font-size:3vw }
+        #weather-high { color:#ffac9e }
+        #weather-low, #rain-alert-icon { color:#8ae1ff }
+        #solar-event-icon { color:#ffda70 }
+        #solar-event-time span, #rain-alert-time span, #wind-unit-label { font-size:2vw; font-weight:600; color:#d3eaff }
+        #rain-alert-icon { animation:none }
+        .hidden { display:none }
+        @media (max-aspect-ratio: 1/1) {
+            footer { display:grid; grid-template-columns:repeat(3,1fr); row-gap:3vh; font-size:5vw }
+            footer > div > div:first-child:not(.reading), #weather-condition { font-size:3vw }
+            footer .range { font-size:4vw }
         }
     </style>
 </head>
 
 <body class="w-full h-full flex items-center justify-center select-none relative overflow-hidden bg-[#08090d]" id="app-container">
 
-    <div id="bg-overlay" class="absolute inset-0 z-0 pointer-events-none"></div>
+    <div id="bg-overlay" ></div>
 
     <audio id="silent-audio-keepalive" autoplay loop playsinline muted style="display: none;"></audio>
 
-    <div id="stage-container" class="relative z-10 w-full h-full flex flex-col justify-between p-2 sm:p-3 overflow-hidden transition-all duration-300">
+    <div id="stage-container" >
 
-        <header class="w-full flex items-center justify-between z-10 text-[11px] sm:text-xs tracking-widest text-slate-300 uppercase font-medium text-glow flex-shrink-0 pt-0.5">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-slow"></span>
-                <span id="location-name">LOADING LOCATION...</span>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button id="refresh-btn" onclick="fetchWeather()" class="p-1.5 rounded-full glass-card hover:bg-white/20 active:scale-95 transition-all text-slate-200 hover:text-white" title="Refresh Weather">
-                    <i class="fa-solid fa-arrows-rotate text-xs"></i>
-                </button>
-
-                <button id="fullscreen-btn" onclick="toggleKioskFullscreen(event)" class="px-2.5 py-1 rounded-full glass-card hover:bg-white/20 active:scale-95 transition-all flex items-center gap-1.5 text-slate-200">
-                    <i class="fa-solid fa-expand text-[10px]" id="fullscreen-icon"></i>
-                    <span id="fullscreen-text" class="text-[11px]">Full Screen</span>
-                </button>
-            </div>
+        <header>
+            <span id="location-name">Hamden, CT</span>
+            <button onclick="openLiveRadar()"><i class="fa-solid fa-satellite-dish"></i> Live Radar</button>
+            <button id="refresh-btn" onclick="fetchWeather()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+            <button id="fullscreen-btn" onclick="toggleKioskFullscreen(event)"><i class="fa-solid fa-expand" id="fullscreen-icon"></i> <span id="fullscreen-text">Full Screen</span></button>
         </header>
-
-        <main class="w-full flex-1 flex flex-col items-center justify-center z-10 relative my-auto">
-            <div class="flex items-center justify-center tracking-tight text-white text-glow">
-                <span id="clock-time" class="text-[175px] sm:text-[240px] leading-none font-semibold tracking-tighter">12:00</span>
-
-                <div class="flex flex-col justify-between h-[135px] sm:h-[180px] ml-2 sm:ml-4 text-left py-0.5">
-                    <span id="clock-seconds" class="text-2xl sm:text-3xl font-mono text-slate-300 font-semibold tracking-wider">00</span>
-                    <span id="clock-ampm" class="text-4xl sm:text-5xl font-extrabold text-sky-300 tracking-wider">AM</span>
+        <main>
+            <div class="clock">
+                <span id="clock-time">12:00</span>
+                <div class="suffix">
+                    <span id="clock-seconds">00</span>
+                    <span id="clock-ampm">AM</span>
                 </div>
             </div>
-
-            <div id="clock-date" class="text-3xl sm:text-5xl font-normal tracking-wide text-slate-200 -mt-1 sm:-mt-2 text-glow">
-                Loading Date...
-            </div>
+            <div id="clock-date"></div>
         </main>
-
-        <footer class="w-full max-w-6xl mx-auto z-10 flex-shrink-0 pb-0.5">
-            <div class="glass-card rounded-xl py-2 px-3.5 sm:py-2.5 sm:px-5 flex items-center justify-between shadow-2xl gap-2">
-
-                <div class="flex items-center gap-4 sm:gap-6">
-                    <div class="flex items-center gap-3 sm:gap-4.5">
-                        <div id="weather-icon-container" class="text-3xl sm:text-5xl text-amber-400 flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11">
-                            <i class="fa-solid fa-sun animate-pulse-slow"></i>
-                        </div>
-
-                        <div>
-                            <div class="flex items-baseline gap-1">
-                                <span id="weather-temp" class="text-4xl sm:text-6xl font-bold tracking-tight text-white">--</span>
-                                <span id="weather-unit-label" class="text-2xl sm:text-3xl text-sky-300 font-light">°F</span>
-                            </div>
-
-                            <div id="weather-condition" class="text-sm sm:text-lg text-slate-300 uppercase font-medium leading-tight">
-                                Loading forecast...
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="rain-alert-container" class="hidden flex items-center gap-3">
-                        <div class="text-2xl sm:text-4xl text-sky-400 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10">
-                            <i id="rain-alert-icon" class="fa-solid fa-umbrella animate-bounce"></i>
-                        </div>
-
-                        <div>
-                            <div id="rain-alert-label" class="text-xs sm:text-base text-slate-300 uppercase font-medium leading-tight">
-                                RAIN AT
-                            </div>
-
-                            <div id="rain-alert-time" class="text-xl sm:text-3xl font-bold text-white tracking-tight leading-tight">
-                                --
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="h-9 w-[1px] bg-white/20 hidden sm:block"></div>
-
-                <button onclick="openLiveRadar()" class="flex flex-col items-center justify-center px-2.5 py-1 rounded-lg hover:bg-white/10 active:scale-95 transition-all text-slate-200 hover:text-white cursor-pointer" title="Open Live Radar Map">
-                    <div class="text-xs sm:text-base uppercase tracking-wider font-bold text-slate-200 leading-tight">LIVE RADAR</div>
-                    <div class="text-lg sm:text-2xl mt-0.5">📡</div>
-                </button>
-
-                <div class="h-9 w-[1px] bg-white/20 hidden sm:block"></div>
-
-                <div class="flex items-center gap-4 sm:gap-6">
-
-                    <div class="text-center sm:text-left">
-                        <div class="text-sm sm:text-lg uppercase tracking-wider text-slate-200 font-bold">High / Low</div>
-                        <div class="text-2xl sm:text-4xl font-bold text-slate-100 flex items-baseline gap-0.5">
-                            <span id="weather-high" class="text-rose-400">--</span>°<span class="text-slate-400 font-light">/</span><span id="weather-low" class="text-sky-300">--</span>°
-                        </div>
-                    </div>
-
-                    <div class="text-center sm:text-left">
-                        <div class="text-sm sm:text-lg uppercase tracking-wider text-slate-200 font-bold">Humidity</div>
-                        <div id="weather-humidity" class="text-2xl sm:text-4xl font-bold text-slate-100">--%</div>
-                    </div>
-
-                    <div class="text-center sm:text-left">
-                        <div class="text-sm sm:text-lg uppercase tracking-wider text-slate-200 font-bold">Wind</div>
-                        <div id="weather-wind" class="text-2xl sm:text-4xl font-bold text-slate-100">
-                            -- <span id="wind-unit-label" class="text-sm sm:text-lg font-normal text-slate-300">mph</span>
-                        </div>
-                    </div>
-
-                    <div id="solar-event-container" class="hidden sm:block text-center sm:text-left">
-                        <div id="solar-event-label" class="text-sm sm:text-lg uppercase tracking-wider text-slate-200 font-bold flex items-center gap-1">
-                            <i id="solar-event-icon" class="fa-solid fa-sun text-amber-400"></i>
-                            <span id="solar-event-title">SUNSET</span>
-                        </div>
-
-                        <div id="solar-event-time" class="text-2xl sm:text-4xl font-bold text-slate-100">--:--</div>
-                    </div>
-                </div>
+        <footer>
+            <div class="current">
+                <div class="reading"><span id="weather-icon-container"><i class="fa-solid fa-sun"></i></span><span id="weather-temp">--</span><span id="weather-unit-label">°F</span></div>
+                <div id="weather-condition">Loading forecast...</div>
+            </div>
+            <div id="rain-alert-container" class="hidden">
+                <div id="rain-alert-label">Rain at</div>
+                <div><i id="rain-alert-icon" class="fa-solid fa-umbrella"></i> <span id="rain-alert-time">--</span></div>
+            </div>
+            <div class="range">
+                <div>High / Low</div>
+                <div><span id="weather-high">--</span>° / <span id="weather-low">--</span>°</div>
+            </div>
+            <div><div>Humidity</div><div id="weather-humidity">--%</div></div>
+            <div><div>Wind</div><div id="weather-wind">-- <span id="wind-unit-label">mph</span></div></div>
+            <div id="solar-event-container">
+                <div id="solar-event-label"><i id="solar-event-icon" class="fa-solid fa-sun"></i> <span id="solar-event-title">Sunset</span></div>
+                <div id="solar-event-time">--:--</div>
             </div>
         </footer>
     </div>
@@ -262,7 +220,7 @@
                 stage.style.aspectRatio = `${targetWidth} / ${targetHeight}`;
             } else {
                 stage.style.width = '100vw';
-                stage.style.height = '100dvh';
+                stage.style.height = '100%';
                 stage.style.maxWidth = 'none';
                 stage.style.maxHeight = 'none';
                 stage.style.aspectRatio = 'auto';
@@ -479,7 +437,7 @@
                     hours = hours % 12;
                     hours = hours ? hours : 12;
                     formattedTime =
-                        `${hours}:${minutes}<span class="text-xs sm:text-sm font-medium ml-1">${ampm}</span>`;
+                        `${hours}:${minutes}<span style="margin-left:.18em">${ampm}</span>`;
                 } else {
                     formattedTime = `${String(hours).padStart(2, '0')}:${minutes}`;
                 }
@@ -571,7 +529,7 @@
                         hours = hours % 12;
                         hours = hours ? hours : 12;
                         rainTime.innerHTML =
-                            `${hours}<span class="text-xs sm:text-sm font-medium ml-1">${ampm}</span>`;
+                            `${hours}<span style="margin-left:.18em">${ampm}</span>`;
                     } else {
                         rainTime.textContent = `${String(hours).padStart(2, '0')}:00`;
                     }
@@ -616,7 +574,7 @@
                         hours = hours % 12;
                         hours = hours ? hours : 12;
                         rainTime.innerHTML =
-                            `${hours}<span class="text-xs sm:text-sm font-medium ml-1">${ampm}</span>`;
+                            `${hours}<span style="margin-left:.18em">${ampm}</span>`;
                     } else {
                         rainTime.textContent = `${String(hours).padStart(2, '0')}:00`;
                     }
