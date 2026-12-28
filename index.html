@@ -25,9 +25,9 @@
         const CONFIG_TEMP_UNIT      = "F";
 
         // Media & Theme Customization
-        const CONFIG_BG_IMAGE_URL_DAY   = "https://www.yourdomain.com/amazonEchoShowDay.jpg";
-        const CONFIG_BG_IMAGE_URL_NIGHT = "https://www.yourdomain.com/amazonEchoShowNight.jpg";
-        const CONFIG_AUDIO_URL      = "https://www.yourdomain.com/amazonEchoShow.mp3";
+        const CONFIG_BG_IMAGE_URL_DAY   = "";
+        const CONFIG_BG_IMAGE_URL_NIGHT = "";
+        const CONFIG_AUDIO_URL      = "";
 
         // Set to zero to use the entire screen
         const CONFIG_CANVAS_WIDTH   = 0;
@@ -141,10 +141,10 @@
         </header>
         <main>
             <div class="clock">
-                <span id="clock-time">12:00</span>
+                <span id="clock-time">--:--</span>
                 <div class="suffix">
-                    <span id="clock-seconds">00</span>
-                    <span id="clock-ampm">AM</span>
+                    <span id="clock-seconds"></span>
+                    <span id="clock-ampm"></span>
                 </div>
             </div>
             <div id="clock-date"></div>
@@ -699,10 +699,14 @@
 
         window.addEventListener('resize', applyStageDimensions);
 
-        window.onload = async function() {
+        // Start as soon as the clock markup exists, independent of window.load.
+        updateClock();
+        setInterval(updateClock, 1000);
+        window.addEventListener('pageshow', updateClock);
+        document.addEventListener('visibilitychange', updateClock);
+
+        async function startDashboard() {
             applyTemplateConfig();
-            updateClock();
-            setInterval(updateClock, 1000);
 
             await resolveZipCode();
             updateClock();
@@ -728,7 +732,11 @@
                 "webkitfullscreenchange",
                 () => updateFullscreenBtn(!!document.webkitFullscreenElement)
             );
-        };
+        }
+        startDashboard().catch(console.error);
     </script>
 </body>
 </html>
+
+
+
